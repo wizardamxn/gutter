@@ -198,8 +198,18 @@ try {
   await fresh.setRequestInterception(true);
   fresh.on('request', (req) => (req.url().startsWith('chrome-extension://') ? req.continue() : req.abort()));
   await fresh.goto(`chrome-extension://${extId}/panel/index.html?tabId=${tabId}`);
-  await fresh.waitForSelector('select');
-  assert.deepEqual(await fresh.$$eval('select option', (els) => els.map((e) => e.textContent)), ['Built-in (free)', 'Smart model (sign in, 3 free)']);
+  await fresh.waitForSelector('.picker');
+  // The model picker is a styled list, not a native <select>: it opens on click and closes on Escape.
+  assert.equal(await fresh.$('select'), null);
+  await fresh.click('.picker-btn');
+  assert.deepEqual(await fresh.$$eval('.picker-list [role=option]', (els) => els.map((e) => e.textContent)), ['Built-in (free)', 'Smart model (sign in, 3 free)']);
+  assert.equal(await fresh.$eval('.picker-list [aria-selected=true]', (e) => e.textContent), 'Built-in (free)');
+  await sleep(250); // let the open animation finish
+  await fresh.screenshot({ path: here('./shot-picker.png') });
+  await fresh.keyboard.press('Escape');
+  assert.equal(await fresh.$('.picker-list'), null);
+  // No browser tooltips anywhere in the panel.
+  assert.equal(await fresh.$('[title]'), null);
   assert.deepEqual(await fresh.$$eval('.chip-btn', (els) => els.map((e) => e.textContent)), ['Explain the last answer', 'Summarize so far']);
   await fresh.type('textarea', 'What is this chat about?');
   await fresh.keyboard.press('Enter');
@@ -235,7 +245,7 @@ try {
     await p.setRequestInterception(true);
     p.on('request', (req) => (/^(chrome-extension:|blob:|http:\/\/127\.0\.0\.1)/.test(req.url()) ? req.continue() : req.abort()));
     await p.goto(`chrome-extension://${extId}/panel/index.html?tabId=${id}${query}`);
-    await p.waitForSelector('select');
+    await p.waitForSelector('.picker');
     return p;
   };
   const longPanel = await openPanel(longTab);
@@ -442,7 +452,7 @@ try {
   assert.equal(hostedChats, 0);
   await locked.screenshot({ path: here('./shot-paywall.png') });
   await locked.evaluate(() => [...document.querySelectorAll('.paywall .btn')].find((b) => b.textContent.includes('built-in')).click());
-  await locked.waitForFunction(() => !document.querySelector('.paywall') && document.querySelector('select').value === 'nano');
+  await locked.waitForFunction(() => !document.querySelector('.paywall') && document.querySelector('.picker').dataset.value === 'nano');
   await locked.evaluate(() => document.querySelector('.settings-btn').click());
   await locked.waitForSelector('.smart-usage');
   assert.equal(await locked.$eval('.smart-usage', (e) => e.textContent), '3 of 3 free smart answers used.');

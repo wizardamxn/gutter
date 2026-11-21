@@ -48,6 +48,9 @@ const manifest = {
   name: 'Gutter — side questions for AI chats',
   short_name: 'Gutter',
   version: pkg.version,
+  // Public key that pins the extension ID to ijeegfikkgjlbgmioccbljokedakcbhb wherever the folder is
+  // loaded from, so the server's EXTENSION_ID only needs setting once. The Web Store assigns its own ID.
+  key: 'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA2M0hAMgH+uug//1e+LLCr+c0BSCYU2alIv/6h+0lb+7hi3qSxN5pX2qqqEZ7002hkKXx9TQLbvh4ZwmCAXF76I1AFJd6X43F+YqieanwVuRBVGYY4lYWAsgF24cQ12LXoKPOsJCc/9Ryt7CD4GKmj8TEPY05dC5cFR8sAWOZDN8um957To7/rEIIGasZnBcEk33ZKBgiV/aLZuR/HoqtQ+SMgQlVoQ9UIQaCVkhWOv6zOBhjKzQ/hxiJmEkejE2Gdv7t7ZxCIzBgGjDF6yTAj0m9oRsGJbHK28ex0QMvNhzvTkER/k8ZucZ+oMrDEiKw7r25HaKsDsf+af1HxYZ/xQIDAQAB',
   description:
     'Ask side questions about your ChatGPT, Claude, Gemini or Grok chat without derailing the main thread.',
   permissions: ['sidePanel', 'storage', 'alarms'],

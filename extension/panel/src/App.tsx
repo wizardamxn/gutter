@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { HostedInfo, PageContext, Thread } from '../../../shared/types';
 import { Gutter, type Mood } from './Gutter';
+import { Picker } from './Picker';
+import { Tip } from './Tip';
 import { Settings } from './Settings';
 import { ask, CANT_FIND, shownLabel, type AnswerLabel, buildOptions, historyOf, NANO_OPTION, secondOpinionOption, warmIndex, type Option } from './lib/ai';
 import { api, ApiError, UPGRADE_URL } from './lib/api';
@@ -447,8 +449,9 @@ export default function App() {
 
   return (
     <div className="app">
+      <Tip />
       <header className="top">
-        <div className="reading" title={view === 'main' ? ctx?.title || ctx?.url || '' : ''}>
+        <div className="reading" data-tip={view === 'main' ? ctx?.title || ctx?.url || '' : ''}>
           {view === 'settings' ? (
             <b>Settings</b>
           ) : ctx ? (
@@ -463,7 +466,7 @@ export default function App() {
         </div>
         <div className="top-actions">
           {showChat && (
-            <button className="icon-btn" onClick={() => void refreshCtx()} aria-label="Re-read the chat" title="Re-read the chat">
+            <button className="icon-btn" onClick={() => void refreshCtx()} aria-label="Re-read the chat" data-tip="Re-read the chat">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7" />
               </svg>
@@ -473,7 +476,7 @@ export default function App() {
             className="icon-btn settings-btn"
             onClick={() => setView(view === 'settings' ? 'main' : 'settings')}
             aria-label={view === 'settings' ? 'Close settings' : 'Settings'}
-            title={view === 'settings' ? 'Close settings' : 'Settings'}
+            data-tip={view === 'settings' ? 'Close settings' : 'Settings'}
           >
             {view === 'settings' ? (
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
@@ -517,7 +520,7 @@ export default function App() {
                   All notes
                 </button>
                 {quote && (
-                  <button className="quote" onClick={() => jump(quote)} title="Show this in the chat">
+                  <button className="quote" onClick={() => jump(quote)} data-tip="Show this in the chat">
                     <span className="quote-text">{quote}</span>
                   </button>
                 )}
@@ -546,7 +549,7 @@ export default function App() {
                         <div className="sources">
                           <span>Based on</span>
                           {m.sources.map((s, n) => (
-                            <button key={n} onClick={() => jump(s.snippet)} title={s.snippet}>
+                            <button key={n} onClick={() => jump(s.snippet)} data-tip={s.snippet}>
                               {s.label}
                             </button>
                           ))}
@@ -554,7 +557,7 @@ export default function App() {
                       )}
                       {likely[`${active.id}:${i}`] && !m.error && <MightAnswer l={likely[`${active.id}:${i}`]} onJump={jump} />}
                       {!m.error && shownLabel(m.content, m.label ?? (m.general ? 'general' : null)) && (
-                        <span className="general-label" title={LABEL_TITLE[m.label ?? 'general']}>
+                        <span className="general-label" data-tip={LABEL_TITLE[m.label ?? 'general']}>
                           {LABEL_TEXT[m.label ?? 'general']}
                         </span>
                       )}
@@ -562,13 +565,13 @@ export default function App() {
                         <button
                           className="anyway"
                           onClick={() => void send(active.messages[i - 1].content, { anyway: true })}
-                          title="Ask again, allowing general knowledge"
+                          data-tip="Ask again, allowing general knowledge"
                         >
                           Answer anyway
                         </button>
                       )}
                       {m.unverified && !m.error && (
-                        <span className="unverified" title="The answer didn't point to any part of the chat that was given to the model. Check it against the chat.">
+                        <span className="unverified" data-tip="The answer didn't point to any part of the chat that was given to the model. Check it against the chat.">
                           Unverified: no part of the chat backs this
                         </span>
                       )}
@@ -577,7 +580,7 @@ export default function App() {
                   )
                 )}
                 {active && !busy && historyOf(active).length > 0 && (
-                  <button className="btn to-main" onClick={() => void sendToMain(active)} title="Writes a follow-up into the main chat box. It is not sent.">
+                  <button className="btn to-main" onClick={() => void sendToMain(active)} data-tip="Writes a follow-up into the main chat box. It is not sent.">
                     Draft a follow-up in the main chat
                   </button>
                 )}
@@ -592,7 +595,7 @@ export default function App() {
                         <b>{t.title || 'Side note'}</b>
                         {t.quote && <span>{t.quote.slice(0, 120)}</span>}
                       </button>
-                      <button className="icon-btn remove" onClick={() => void removeThread(t)} aria-label="Delete this note" title="Delete">
+                      <button className="icon-btn remove" onClick={() => void removeThread(t)} aria-label="Delete this note" data-tip="Delete">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                           <path d="M6 6l12 12M18 6L6 18" />
                         </svg>
@@ -659,22 +662,12 @@ export default function App() {
               />
               <div className="composer-row">
                 {options.length ? (
-                  <select
+                  <Picker
+                    label="Model that answers"
                     value={current?.id ?? ''}
-                    onChange={(e) => {
-                      if (e.target.value === 'signin') setView('settings');
-                      else changeSettings({ ...settings, choice: e.target.value });
-                    }}
-                    aria-label="Model that answers"
-                    title="Model that answers"
-                  >
-                    {options.map((o) => (
-                      <option key={o.id} value={o.id}>
-                        {o.label}
-                      </option>
-                    ))}
-                    {!auth && <option value="signin">Smart model (sign in, 3 free)</option>}
-                  </select>
+                    items={[...options, ...(auth ? [] : [{ id: 'signin', label: 'Smart model (sign in, 3 free)' }])]}
+                    onChange={(id) => (id === 'signin' ? setView('settings') : changeSettings({ ...settings, choice: id }))}
+                  />
                 ) : nano === 'checking' ? (
                   <span />
                 ) : (
@@ -683,13 +676,13 @@ export default function App() {
                   </button>
                 )}
                 {busy ? (
-                  <button className="send stop" onClick={() => abortRef.current?.abort()} aria-label="Stop" title="Stop">
+                  <button className="send stop" onClick={() => abortRef.current?.abort()} aria-label="Stop" data-tip="Stop">
                     <svg width="12" height="12" viewBox="0 0 12 12">
                       <rect width="12" height="12" rx="2.5" fill="currentColor" />
                     </svg>
                   </button>
                 ) : (
-                  <button className="send" disabled={!input.trim() || lockedNow} onClick={() => void send(input)} aria-label="Ask" title="Ask">
+                  <button className="send" disabled={!input.trim() || lockedNow} onClick={() => void send(input)} aria-label="Ask" data-tip="Ask">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
                       <path d="M12 19V5M5.5 11.5L12 5l6.5 6.5" />
                     </svg>
@@ -716,7 +709,7 @@ function MightAnswer({ l, onJump }: { l: Likely; onJump: (quote: string) => void
     <div className="likely">
       <span>This part of the chat might answer it:</span>
       <blockquote>{l.passage}</blockquote>
-      <button onClick={() => onJump(l.passage)} title="Show this in the chat">
+      <button onClick={() => onJump(l.passage)} data-tip="Show this in the chat">
         {l.source.label}
       </button>
     </div>

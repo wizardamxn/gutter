@@ -5,3 +5,4 @@ extension/test/shot-*.png
 *.zip
 extension/test/live/
 release/
+extension/dist/

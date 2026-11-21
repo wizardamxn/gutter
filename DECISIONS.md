@@ -3,6 +3,19 @@
 One row per decision, newest group first. "Approved" is the owner's call (see CLAUDE.MD); everything
 not yet approved is open for review. Bench numbers come from `extension/panel/bench.html`.
 
+## 2026-11-21, deployed server (owner decision)
+
+| Date | Decision | Why | Alternatives rejected | Approved |
+|---|---|---|---|---|
+| 2026-11-21 | The daily-use build in `release/` points at the deployed server `https://gutter-api.amanahmad.xyz` (built with `GUTTER_API_URL`); the source default and the bench build in `extension/dist` stay `http://localhost:4000` | Owner deployed the backend | Changing the build default in source | yes |
+| 2026-11-21 | The manifest carries a fixed public `key`, pinning the unpacked extension ID to `ijeegfikkgjlbgmioccbljokedakcbhb` so the server's `EXTENSION_ID` is set once; the private key is not kept in the repo | The ID otherwise depends on the folder the extension is loaded from | Accepting any extension origin; updating `EXTENSION_ID` on every reload | yes |
+
+## 2026-11-17, no native HTML controls (owner decision)
+
+| Date | Decision | Why | Alternatives rejected | Approved |
+|---|---|---|---|---|
+| 2026-11-17 | No default-looking native HTML controls in the UI (all projects): the model <select> is a custom picker (keyboard: arrows, Home/End, Enter, Escape; opens upward), the settings <details> is a custom disclosure, and browser title tooltips are styled tooltips kept inside the panel | Owner preference | Styling the native controls | yes |
+
 ## 2026-11-17, hybrid router shipped (owner decisions)
 
 | Date | Decision | Why | Alternatives rejected | Approved |

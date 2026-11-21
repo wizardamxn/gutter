@@ -26,6 +26,7 @@ const NANO_TEXT: Record<NanoStatus | 'checking', string> = {
 
 export function Settings({ settings, auth, hosted, nano, onSettings, onAuth }: Props) {
   const [email, setEmail] = useState('');
+  const [advanced, setAdvanced] = useState(false);
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [working, setWorking] = useState(false);
@@ -109,8 +110,15 @@ export function Settings({ settings, auth, hosted, nano, onSettings, onAuth }: P
         )}
       </section>
 
-      <details>
-        <summary>Advanced: use your own API keys</summary>
+      <section className="advanced">
+        <button type="button" className="disclosure" aria-expanded={advanced} aria-controls="own-keys" onClick={() => setAdvanced(!advanced)}>
+          <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+            <path d="M4.5 2.5L8 6l-3.5 3.5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          Advanced: use your own API keys
+        </button>
+        {advanced && (
+        <div id="own-keys">
         <p className="muted">With a key, Gutter asks that model directly and you pay the provider. Keys stay on this device.</p>
         {PROVIDERS.map((p) => (
           <div className="key-row" key={p}>
@@ -136,7 +144,9 @@ export function Settings({ settings, auth, hosted, nano, onSettings, onAuth }: P
             </label>
           </div>
         ))}
-      </details>
+        </div>
+        )}
+      </section>
 
       <section>
         <h2>What Gutter reads</h2>
