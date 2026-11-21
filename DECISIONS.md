@@ -3,6 +3,13 @@
 One row per decision, newest group first. "Approved" is the owner's call (see CLAUDE.MD); everything
 not yet approved is open for review. Bench numbers come from `extension/panel/bench.html`.
 
+## 2026-11-22, CI and auto-deploy (owner decisions)
+
+| Date | Decision | Why | Alternatives rejected | Approved |
+|---|---|---|---|---|
+| 2026-11-22 | CI on every push to main and every PR: server typecheck, tests, build; extension typecheck, unit tests, build (`.github/workflows/ci.yml`) | Catch breakage before it reaches the phone | No CI | yes |
+| 2026-11-22 | Auto-deploy the server after CI passes on main: Actions sends an HMAC-signed request (`DEPLOY_SECRET`) to `deploy.amanahmad.xyz`; the phone fast-forwards to that commit (only commits already on origin/main), builds, reloads PM2, health-checks `/health`, and rolls back on failure | One push ships, with a visible result in GitHub | Phone polls GitHub every 2 min (no public endpoint, slower); manual deploys | yes |
+
 ## 2026-11-17, hybrid router shipped (owner decisions)
 
 | Date | Decision | Why | Alternatives rejected | Approved |
