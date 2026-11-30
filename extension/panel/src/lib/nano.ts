@@ -58,6 +58,32 @@ export async function nanoStatus(): Promise<NanoStatus> {
   }
 }
 
+/**
+ * Download the built-in model now, because the user said yes. Call it from a click:
+ * Chrome only starts the (about 4 GB) download with a user gesture. If a download is
+ * already running, this attaches to it and reports its progress (0..1).
+ */
+export async function downloadNano(onProgress: (fraction: number) => void): Promise<void> {
+  const LM = languageModel();
+  if (!LM) throw new Error("Chrome's built-in model isn't available in this browser.");
+  const monitor = (m: EventTarget) =>
+    m.addEventListener('downloadprogress', (e) => onProgress((e as unknown as { loaded: number }).loaded));
+  let session: any;
+  try {
+    session = await LM.create({ ...LANG, monitor });
+  } catch (err) {
+    // Older Chrome rejects the language hints; try without them.
+    if ((err as Error)?.name !== 'NotSupportedError' && !(err instanceof TypeError)) throw err;
+    session = await LM.create({ monitor });
+  }
+  close(session);
+}
+
+/** Helpers that run without the user picking the built-in model must never start its download. */
+async function requireDownloaded(): Promise<void> {
+  if ((await nanoStatus()) !== 'available') throw new Error("The built-in model isn't downloaded.");
+}
+
 export const LOW_RANDOMNESS = { temperature: 0.3, topK: 3 };
 
 /** Low randomness makes a small model less likely to invent things. Extensions may set it. */
@@ -106,6 +132,7 @@ export async function openSession(system: string, history: ChatMessage[], signal
 
 /** One short call: the question as search keywords plus synonyms, to find chat parts worded differently. */
 export async function rewriteQuery(question: string, signal?: AbortSignal): Promise<string> {
+  await requireDownloaded();
   const session = await openSession('You turn questions into search keywords.', [], signal);
   try {
     const out = await session.prompt(
@@ -120,6 +147,8 @@ export async function rewriteQuery(question: string, signal?: AbortSignal): Prom
 
 /** Router bake-off, "nano" router: one short call, one word back (LOOKUP or EXPLAIN). */
 export async function routeWithNano(question: string, previous = '', signal?: AbortSignal): Promise<string> {
+  // The router asks on near-ties whichever model the user picked: don't download 4 GB for it.
+  await requireDownloaded();
   const session = await openSession(
     'You sort questions a user asks in a side panel next to their conversation with an AI assistant. Reply with exactly one word.',
     [],

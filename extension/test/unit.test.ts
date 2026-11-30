@@ -5,6 +5,7 @@ import { chunkChat, splitText, trimMiddle } from '../panel/src/lib/chunk';
 import { MAX_PARTS, splitParts, verifyQuotes } from '../panel/src/lib/digest';
 import { keywordCoverage, keywordScores } from '../panel/src/lib/keyword';
 import { buildContext, setEmbedder } from '../panel/src/lib/retrieve';
+import { downloadNano, rewriteQuery, routeWithNano } from '../panel/src/lib/nano';
 
 let passed = 0;
 async function test(name: string, fn: () => void | Promise<void>) {
@@ -720,6 +721,34 @@ await test('built-in model: the whole chat only up to 3,500 tokens, picked parts
     const prompt = prompts.at(-1)!;
     assert.equal(prompt.includes('only the parts most relevant') ? 'picked' : 'whole', mode, `${chars} characters (~${chars / 4} tokens)`);
   }
+  delete (globalThis as { LanguageModel?: unknown }).LanguageModel;
+});
+
+await test('built-in model download: only after a yes; the router and keyword rewrite never start it; progress is reported', async () => {
+  let creates = 0;
+  let status = 'downloadable';
+  Object.assign(globalThis, {
+    LanguageModel: {
+      availability: async () => status,
+      params: async () => ({}),
+      create: async (o?: { monitor?: (m: EventTarget) => void }) => {
+        creates++; // in Chrome, creating while 'downloadable' starts the ~4 GB download
+        const m = new EventTarget();
+        o?.monitor?.(m);
+        for (const loaded of [0, 0.5, 1]) m.dispatchEvent(Object.assign(new Event('downloadprogress'), { loaded }));
+        status = 'available';
+        return { prompt: async () => 'LOOKUP', destroy() {} };
+      }
+    }
+  });
+  await assert.rejects(routeWithNano('what was the budget?'));
+  await assert.rejects(rewriteQuery('what was the budget?'));
+  assert.equal(creates, 0, 'nothing downloads without the user saying yes');
+  const seen: number[] = [];
+  await downloadNano((p) => seen.push(p));
+  assert.deepEqual(seen, [0, 0.5, 1]);
+  assert.equal(creates, 1);
+  assert.match(await routeWithNano('what was the budget?'), /LOOKUP/); // once downloaded, the router may use it
   delete (globalThis as { LanguageModel?: unknown }).LanguageModel;
 });
 

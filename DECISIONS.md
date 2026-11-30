@@ -3,6 +3,13 @@
 One row per decision, newest group first. "Approved" is the owner's call (see CLAUDE.MD); everything
 not yet approved is open for review. Bench numbers come from `extension/panel/bench.html`.
 
+## 2026-12-01, built-in model download (owner decision)
+
+| Date | Decision | Why | Alternatives rejected | Approved |
+|---|---|---|---|---|
+| 2026-12-01 | Gemini Nano is never downloaded without a yes: asking with the built-in model before it's downloaded shows a card ("Download the free built-in model?", about 4 GB, one time) with Download / Not now; the question waits and is sent when the download ends. A progress bar shows Chrome's download progress (indeterminate until the first event). Settings shows the same card | Owner: the 4 GB download started silently on the first question | Silent download on first use (the old behaviour); a status-line percentage only | yes |
+| 2026-12-01 | The router and the keyword rewrite only use the built-in model once it's downloaded; otherwise they fall back as on any failure (explain / no rewrite) | On a near-tie the router asked the built-in model whatever model was picked, and a question's click let Chrome start the download | Letting background helpers trigger the download | yes |
+
 ## 2026-12-01, free-limit fix (owner decision)
 
 | Date | Decision | Why | Alternatives rejected | Approved |

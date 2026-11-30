@@ -3,6 +3,7 @@ import { PROVIDER_LABEL } from '../../../shared/providers';
 import { PROVIDERS, type HostedInfo } from '../../../shared/types';
 import { api } from './lib/api';
 import type { NanoStatus } from './lib/nano';
+import { NanoDownload, type NanoDownloadState } from './NanoDownload';
 import type { Auth, Settings as SettingsData } from './lib/storage';
 
 interface Props {
@@ -10,6 +11,8 @@ interface Props {
   auth: Auth | null;
   hosted: HostedInfo | null;
   nano: NanoStatus | 'checking';
+  nanoDl: NanoDownloadState | null;
+  onDownloadNano: () => void;
   onSettings: (next: SettingsData) => void;
   onAuth: (auth: Auth | null) => void;
 }
@@ -19,12 +22,12 @@ const KEY_HINT = { openai: 'sk-…', anthropic: 'sk-ant-…', gemini: 'AIza…' 
 const NANO_TEXT: Record<NanoStatus | 'checking', string> = {
   checking: 'Checking…',
   available: 'Ready. Free and unlimited. It runs on this computer, so your chat never leaves it.',
-  downloadable: 'Chrome downloads it the first time you ask (about 4 GB, one time). Free and unlimited after that.',
+  downloadable: 'Not downloaded yet: a one-time download of about 4 GB. Free and unlimited after that.',
   downloading: 'Chrome is downloading it now. You can ask as soon as it finishes.',
   unavailable: "This computer or browser can't run it. Use a smart model instead."
 };
 
-export function Settings({ settings, auth, hosted, nano, onSettings, onAuth }: Props) {
+export function Settings({ settings, auth, hosted, nano, nanoDl, onDownloadNano, onSettings, onAuth }: Props) {
   const [email, setEmail] = useState('');
   const [advanced, setAdvanced] = useState(false);
   const [password, setPassword] = useState('');
@@ -48,9 +51,13 @@ export function Settings({ settings, auth, hosted, nano, onSettings, onAuth }: P
     <div className="settings">
       <section>
         <h2>Built-in model</h2>
-        <p className="muted nano-status" data-status={nano}>
-          {NANO_TEXT[nano]}
-        </p>
+        {nanoDl || nano === 'downloadable' || nano === 'downloading' ? (
+          <NanoDownload state={nanoDl ?? { phase: nano === 'downloading' ? 'downloading' : 'ask', progress: null }} onDownload={onDownloadNano} />
+        ) : (
+          <p className="muted nano-status" data-status={nano}>
+            {NANO_TEXT[nano]}
+          </p>
+        )}
         <p className="muted">It is a small model: good for explaining and summarizing, less reliable for checking facts, and it only sees the recent part of a long chat.</p>
       </section>
 

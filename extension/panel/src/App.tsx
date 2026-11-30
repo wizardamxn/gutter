@@ -7,7 +7,8 @@ import { Settings } from './Settings';
 import { ask, CANT_FIND, shownLabel, type AnswerLabel, buildOptions, historyOf, NANO_OPTION, secondOpinionOption, warmIndex, type Option } from './lib/ai';
 import { api, ApiError, UPGRADE_URL } from './lib/api';
 import { watchIndexing } from './lib/embed';
-import { nanoStatus, type NanoStatus } from './lib/nano';
+import { downloadNano, nanoStatus, type NanoStatus } from './lib/nano';
+import { NanoDownload, type NanoDownloadState } from './NanoDownload';
 import { renderMarkdown } from './lib/markdown';
 import type { Likely } from './lib/retrieve';
 import {
@@ -61,6 +62,11 @@ export default function App() {
   const [likely, setLikely] = useState<Record<string, Likely>>({});
   const [nano, setNano] = useState<NanoStatus | 'checking'>('checking');
   const [status, setStatus] = useState(''); // e.g. model download progress
+  // Asking before the built-in model's one-time download, and its progress. null: nothing to show.
+  const [nanoDl, setNanoDl] = useState<NanoDownloadState | null>(null);
+  const pendingNanoQuestion = useRef<string | null>(null);
+  // Latest send(), for sending the waiting question once the download ends (state may have changed since).
+  const sendRef = useRef<((question: string) => Promise<void>) | null>(null);
   const [indexing, setIndexing] = useState<number | null>(null); // share of a long chat indexed so far
   useEffect(() => {
     watchIndexing(setIndexing);
@@ -235,6 +241,24 @@ export default function App() {
   };
 
   // ----- asking -----
+  // The user said yes (a click, which Chrome needs to start the download).
+  const startNanoDownload = async () => {
+    setNanoDl({ phase: 'downloading', progress: null });
+    setNano('downloading');
+    try {
+      await downloadNano((p) => setNanoDl((d) => (d?.phase === 'downloading' ? { ...d, progress: p } : d)));
+      setNano(await nanoStatus());
+      setNanoDl(null);
+      const question = pendingNanoQuestion.current;
+      pendingNanoQuestion.current = null;
+      // After the re-render, so send() sees the model as available.
+      if (question) window.setTimeout(() => void sendRef.current?.(question), 0);
+    } catch (err) {
+      setNano(await nanoStatus());
+      setNanoDl({ phase: 'failed', progress: null, error: errorText(err) });
+    }
+  };
+
   const send = async (raw: string, o: { quote?: string; option?: Option; fresh?: boolean; whole?: 'last' | 'chat'; anyway?: boolean } = {}) => {
     const text = raw.trim();
     if (!text || busyRef.current || !settings) return;
@@ -242,6 +266,14 @@ export default function App() {
     if (!option) {
       setView('settings');
       flash(nano === 'checking' ? 'One moment, still starting up.' : 'Sign in to use a smart model.');
+      return;
+    }
+    // Ask before the one-time download instead of starting 4 GB silently; the question waits.
+    if (option.source === 'nano' && (nano === 'downloadable' || nano === 'downloading')) {
+      pendingNanoQuestion.current = text;
+      setInput('');
+      if (nano === 'downloading') void startNanoDownload(); // attach to it to show progress
+      else setNanoDl((d) => d ?? { phase: 'ask', progress: null });
       return;
     }
     if (option.source === 'hosted' && smartLocked) {
@@ -357,6 +389,8 @@ export default function App() {
       if (option.source === 'nano') void nanoStatus().then(setNano);
     }
   };
+
+  sendRef.current = (question: string) => send(question);
 
   const secondOpinion = async () => {
     const c = await refreshCtx();
@@ -495,7 +529,7 @@ export default function App() {
 
       {view === 'settings' ? (
         <main className="scroll">
-          <Settings settings={settings} auth={auth} hosted={hosted} nano={nano} onSettings={changeSettings} onAuth={changeAuth} />
+          <Settings settings={settings} auth={auth} hosted={hosted} nano={nano} nanoDl={nanoDl} onDownloadNano={() => void startNanoDownload()} onSettings={changeSettings} onAuth={changeAuth} />
         </main>
       ) : !ctxReady ? (
         <main className="scroll" />
@@ -613,6 +647,22 @@ export default function App() {
           </main>
 
           <footer className="dock">
+            {nanoDl && (
+              <NanoDownload
+                state={nanoDl}
+                waitingQuestion={!!pendingNanoQuestion.current}
+                onDownload={() => void startNanoDownload()}
+                onCancel={
+                  nanoDl.phase === 'downloading'
+                    ? undefined
+                    : () => {
+                        if (pendingNanoQuestion.current) setInput(pendingNanoQuestion.current);
+                        pendingNanoQuestion.current = null;
+                        setNanoDl(null);
+                      }
+                }
+              />
+            )}
             {lockedNow && (
               <div className="paywall">
                 <b>You've used your {hosted?.freeLimit} free smart answers</b>

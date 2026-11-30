@@ -860,3 +860,48 @@ a.btn {
 .anyway:hover {
   background: var(--surface);
 }
+
+/* Built-in model download: ask first, then a progress bar. */
+.nano-dl {
+  background: var(--surface);
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-bottom: 10px;
+  display: grid;
+  gap: 8px;
+}
+.nano-dl p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.nano-dl .row {
+  display: flex;
+  gap: 8px;
+}
+.nano-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--muted) 25%, transparent);
+  overflow: hidden;
+}
+.nano-bar i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--accent);
+  border-radius: inherit;
+  transition: width 0.3s ease;
+}
+.nano-bar.indeterminate i {
+  width: 35%;
+  animation: nano-slide 1.2s ease-in-out infinite;
+}
+@keyframes nano-slide {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(290%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nano-bar.indeterminate i { animation: none; width: 100%; opacity: 0.5; }
+}
