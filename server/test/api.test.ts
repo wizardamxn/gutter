@@ -187,6 +187,14 @@ try {
     assert.equal((await call('POST', '/api/ai/chat', chatBody, h)).status, 200);
   });
 
+  await test('an account from before the answer count existed gets its 3 free answers', async () => {
+    const h = await signup('old@example.com');
+    await mongoose.connection.collection('users').updateOne({ email: 'old@example.com' }, { $unset: { smartUsed: '', plan: '' } });
+    assert.equal((await call('GET', '/api/ai/providers', undefined, h)).json.used, 0);
+    for (let i = 0; i < 3; i++) assert.equal((await call('POST', '/api/ai/chat', chatBody, h)).status, 200);
+    assert.equal((await call('POST', '/api/ai/chat', chatBody, h)).status, 402);
+  });
+
   await test('a failed upstream answer does not use up a free answer', async () => {
     const h = await signup('flaky@example.com');
     upstreamFails = true;

@@ -64,7 +64,8 @@ aiRouter.post(
     // update, so parallel requests can't slip past the limit.
     const userId = res.locals.userId;
     const counted = await User.findOneAndUpdate(
-      { _id: userId, $or: [{ plan: 'paid' }, { smartUsed: { $lt: env.freeLimit } }] },
+      // $not/$gte also matches accounts made before smartUsed existed (no field = 0 used).
+      { _id: userId, $or: [{ plan: 'paid' }, { smartUsed: { $not: { $gte: env.freeLimit } } }] },
       { $inc: { smartUsed: 1 } }
     ).lean();
     if (!counted) {

@@ -3,6 +3,12 @@
 One row per decision, newest group first. "Approved" is the owner's call (see CLAUDE.MD); everything
 not yet approved is open for review. Bench numbers come from `extension/panel/bench.html`.
 
+## 2026-12-01, free-limit fix (owner decision)
+
+| Date | Decision | Why | Alternatives rejected | Approved |
+|---|---|---|---|---|
+| 2026-12-01 | The free smart-answer check matches accounts with no `smartUsed` field (counted as 0 used), via `smartUsed: { $not: { $gte: limit } }` | Accounts created before the counter existed never matched `$lt` and were blocked from all free answers | A migration backfilling `smartUsed: 0` | yes |
+
 ## 2026-11-22, CI and auto-deploy (owner decisions)
 
 | Date | Decision | Why | Alternatives rejected | Approved |
