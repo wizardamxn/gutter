@@ -56,7 +56,8 @@ To rebuild after changes:
 ```bash
 cd extension
 npm install
-npm run build          # GUTTER_API_URL=https://your-server GUTTER_UPGRADE_URL=https://... npm run build
+npm run release        # daily-use build into ../release, pointed at https://gutter-api.amanahmad.xyz (load release/ in Chrome)
+npm run build          # dev build into dist/, pointed at http://localhost:4000 (GUTTER_API_URL=... to change)
 npm test               # end-to-end test in Chrome (set CHROME_PATH if needed)
 ```
 

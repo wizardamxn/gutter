@@ -3,6 +3,12 @@
 One row per decision, newest group first. "Approved" is the owner's call (see CLAUDE.MD); everything
 not yet approved is open for review. Bench numbers come from `extension/panel/bench.html`.
 
+## 2026-12-01, release build command (owner request)
+
+| Date | Decision | Why | Alternatives rejected | Approved |
+|---|---|---|---|---|
+| 2026-12-01 | `npm run release` (extension) builds the daily-use extension into `release/`, pointed at `https://gutter-api.amanahmad.xyz` unless `GUTTER_API_URL` is set; a Node script, so it works the same in cmd, PowerShell and bash. `npm run build` stays on localhost | Owner: building on another laptop gave a localhost-only extension, and `VAR=x npm run build` doesn't work in Windows cmd | Changing the source default to the live server (dev builds would hit production) | yes |
+
 ## 2026-12-01, built-in model download (owner decision)
 
 | Date | Decision | Why | Alternatives rejected | Approved |
